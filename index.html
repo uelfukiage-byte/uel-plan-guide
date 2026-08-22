@@ -14,6 +14,9 @@ h1{font-size:18px;font-weight:700;margin-bottom:3px}
 .tbtn{flex:1;padding:10px 12px;border-radius:10px;border:1.5px solid #ddd;background:#fff;font-size:13px;font-weight:600;cursor:pointer;color:#888;line-height:1.4;text-align:center;font-family:inherit;transition:all .15s}
 .tbtn.on-w{border-color:#C0392B;background:#FAECE7;color:#C0392B}
 .tbtn.on-n{border-color:#3C3489;background:#EEEDFE;color:#3C3489}
+.alert-box{border-radius:10px;padding:9px 12px;margin-bottom:14px;font-size:11px;line-height:1.75}
+.alert-wari{background:#FAEEDA;border:1px solid #EF9F27;color:#633806}
+.alert-norm{background:#f5f4f0;border:1px solid #dddbd5;color:#555}
 .type-row{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
 .tytab{padding:7px 16px;border-radius:20px;border:1px solid #ddd;background:#fff;font-size:12px;font-weight:600;cursor:pointer;color:#888;font-family:inherit;transition:all .15s}
 .tytab.on-w{background:#C0392B;border-color:#C0392B;color:#fff}
@@ -32,8 +35,10 @@ h1{font-size:18px;font-weight:700;margin-bottom:3px}
 .rbox{border-radius:12px;padding:14px 16px;margin-bottom:10px}
 .rplan{font-size:17px;font-weight:700;margin-bottom:3px}
 .rprice{font-size:28px;font-weight:700;margin-bottom:5px;line-height:1.2}
-.rdesc{font-size:12px;line-height:1.6;color:#555}
+.rdesc{font-size:12px;line-height:1.7;color:#555}
 .rsave{display:inline-block;font-size:10px;font-weight:700;padding:2px 9px;border-radius:20px;background:#C0392B;color:#fff;margin-top:5px}
+.rwarn{font-size:11px;color:#C0392B;margin-top:6px;padding:7px 10px;background:#FAECE7;border-radius:8px;line-height:1.6;display:none}
+.vsbox{font-size:11px;margin-top:8px;padding:9px 12px;border-radius:10px;line-height:1.7;display:none}
 .cmpbox{background:#f8f7f4;border-radius:10px;padding:11px 13px}
 .cmptitle{font-size:10px;color:#888;margin-bottom:7px;font-weight:600}
 .cmprow{display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px solid #eee}
@@ -45,29 +50,32 @@ h1{font-size:18px;font-weight:700;margin-bottom:3px}
 <div class="wrap">
 <h1>料金プランガイド</h1>
 <p class="sub">ヨガセンター UeL TOKYO</p>
+
 <div class="toggle-row">
   <button class="tbtn on-w" id="btn-w" onclick="setMode('wari')">はじめて割<br><span style="font-size:10px;font-weight:400">初回来店日当日限定</span></button>
   <button class="tbtn" id="btn-n" onclick="setMode('normal')">通常料金<br><span style="font-size:10px;font-weight:400">2回目以降</span></button>
 </div>
-<div style="background:#FAEEDA;border:1px solid #EF9F27;border-radius:10px;padding:9px 12px;margin-bottom:14px;font-size:11px;color:#633806;line-height:1.7">
-  <strong>⚠️ 4回券を勧める前に確認</strong><br>
-  ・<strong>朝ヨガ</strong>に4回券を使うと1回2,450円になりドロップイン（2,000円）より<strong>割高</strong>になります<br>
-  ・<strong>通常ヨガ月3回以下</strong>もドロップインの方が安いです（9,000円 &lt; 9,800円）<br>
-  ・4回券が有効なのは「<strong>通常ヨガ月4回以上</strong>」または「<strong>朝＋通常の混在で月4回・通常多め</strong>」の方のみです
-</div><div class="type-row">
+
+<div class="alert-box alert-wari" id="alertbox"></div>
+
+<div class="type-row">
   <button class="tytab on-w" id="tab-am" onclick="setType('am')">朝ヨガのみ</button>
   <button class="tytab" id="tab-nm" onclick="setType('nm')">通常ヨガのみ</button>
   <button class="tytab" id="tab-mix" onclick="setType('mix')">朝＋通常 両方</button>
 </div>
+
 <p class="hint" id="hint"></p>
 <div class="cards" id="cards"></div>
+
 <div class="result" id="result">
   <div class="rlabel">おすすめプラン</div>
   <div class="rbox" id="rbox">
     <div class="rplan" id="rplan"></div>
     <div class="rprice" id="rprice"></div>
     <div class="rdesc" id="rdesc"></div>
-    <div id="rsave"></div><div id="rwarn" style="display:none;font-size:11px;color:#C0392B;margin-top:6px;padding:7px 10px;background:#FAECE7;border-radius:8px;line-height:1.6"></div>
+    <div id="rsave"></div>
+    <div class="rwarn" id="rwarn"></div>
+    <div class="vsbox" id="vsbox"></div>
   </div>
   <div class="cmpbox">
     <div class="cmptitle">全プランの月あたりコスト比較</div>
@@ -76,29 +84,28 @@ h1{font-size:18px;font-weight:700;margin-bottom:3px}
   <div class="note" id="note"></div>
 </div>
 </div>
+
 <script>
 var mode='wari',type='am',sel=null;
 var P={am_drop:2000,nm_drop:3000,ken4:9800,am10:18000,nm10:21000,houdai:19800,ken4_h:9300,am10_h:16200,nm10_h:17000,houdai_h:12800};
 function g(id){return document.getElementById(id)}
 function fmt(n){return Math.round(n).toLocaleString('ja-JP')}
-function calcAm10(ma,wari){
-  var a10=wari?P.am10_h:P.am10,t3=ma*3,tk=Math.floor(t3/10),rm=t3%10;
-  return(tk*a10+rm*P.am_drop)/3;
-}
-function calcNm10(total,wari){
-  var n10=wari?P.nm10_h:P.nm10,t3=total*3,tk=Math.floor(t3/10),rm=t3%10;
-  return(tk*n10+rm*P.nm_drop)/3;
-}
+function iw(){return mode==='wari'}
+function pr(){return iw()?{k4:P.ken4_h,am10:P.am10_h,nm10:P.nm10_h,hd:P.houdai_h}:{k4:P.ken4,am10:P.am10,nm10:P.nm10,hd:P.houdai}}
+function calcAm10(ma,wari){var a10=wari?P.am10_h:P.am10,t3=ma*3,tk=Math.floor(t3/10),rm=t3%10;return(tk*a10+rm*P.am_drop)/3}
+function calcNm10(total,wari){var n10=wari?P.nm10_h:P.nm10,t3=total*3,tk=Math.floor(t3/10),rm=t3%10;return(tk*n10+rm*P.nm_drop)/3}
 function calc(ma,mn,wari){
-  var k4=wari?P.ken4_h:P.ken4,hd=wari?P.houdai_h:P.houdai,total=ma+mn,c={};
+  var p=wari?{k4:P.ken4_h,hd:P.houdai_h}:{k4:P.ken4,hd:P.houdai};
+  var total=ma+mn,c={};
   c.drop=ma*P.am_drop+mn*P.nm_drop;
-  c.k4=Math.ceil(total/4)*k4;
+  c.k4=Math.ceil(total/4)*p.k4;
   if(ma>0)c.am10=calcAm10(ma,wari)+mn*P.nm_drop;
   c.nm10=calcNm10(total,wari);
-  c.hd=hd;
+  c.hd=p.hd;
   return c;
 }
 function getBest(c){return Object.keys(c).reduce(function(a,b){return c[a]<c[b]?a:b})}
+
 var SC={
   am:{wari:[{w:'週1回',sub:'月4回前後',ma:4,mn:0},{w:'週1〜2回',sub:'月6回前後',ma:6,mn:0},{w:'週2回',sub:'月8回前後',ma:8,mn:0},{w:'週3回以上',sub:'月12回以上',ma:12,mn:0}],
       normal:[{w:'週1回',sub:'月4回前後',ma:4,mn:0},{w:'週2回',sub:'月8回前後',ma:8,mn:0},{w:'週2〜3回',sub:'月10回前後',ma:10,mn:0},{w:'週3回以上',sub:'月12回以上',ma:12,mn:0}]},
@@ -107,42 +114,111 @@ var SC={
   mix:{wari:[{w:'合計週2回',sub:'朝1＋通常1など',ma:4,mn:4},{w:'合計週3回',sub:'朝2＋通常1など',ma:8,mn:4},{w:'合計週4回',sub:'朝2＋通常2など',ma:8,mn:8},{w:'合計週5回以上',sub:'朝3＋通常2など',ma:12,mn:8}],
       normal:[{w:'合計週2回',sub:'朝1＋通常1など',ma:4,mn:4},{w:'合計週3回',sub:'朝2＋通常1など',ma:8,mn:4},{w:'合計週4回',sub:'朝2＋通常2など',ma:8,mn:8},{w:'合計週5回以上',sub:'朝3＋通常2など',ma:12,mn:8}]}
 };
+
 var PN={drop:'ドロップイン（都度払い）',k4:'4回券',am10:'朝ヨガ10回券',nm10:'通常ヨガ10回券（混在利用）',hd:'月通い放題'};
 var PS={drop:'ドロップイン',k4:'4回券',am10:'朝10回券',nm10:'通常10回券',hd:'月通い放題'};
 var CL={drop:{bg:'#f5f4f0',fg:'#777',bd:'#ddd'},k4:{bg:'#FAEEDA',fg:'#633806',bd:'#EF9F27'},am10:{bg:'#E1F5EE',fg:'#085041',bd:'#1D9E75'},nm10:{bg:'#EEEDFE',fg:'#3C3489',bd:'#7F77DD'},hd_w:{bg:'#FAECE7',fg:'#C0392B',bd:'#E24B4A'},hd_n:{bg:'#EEEDFE',fg:'#3C3489',bd:'#7F77DD'}};
 function pc(k,w){return k==='hd'?CL[w?'hd_w':'hd_n']:CL[k]||CL.drop}
-var DS={
-  drop:{am:'月3回以下ならドロップインが最もシンプル。朝ヨガ2,000円/回。',nm:'月3回以下ならドロップインが手軽。通常ヨガ3,000円/回。',mix:'回数が少ないうちはドロップインが無難。'},
-  k4:{am:'',nm:'通常ヨガを月4回まとめて通うとお得。朝・通常混在OK・知人と併用可。有効1ヶ月。',mix:'合計回数が少ない場合は4回券が手軽。朝・通常どちらにも使えます。'},
-  am10:{am:'週1回（月4回）から朝10回券がお得になります。1回あたりドロップインより安く、3ヶ月で使い切るペースが目安。仕事が忙しい月は少なく、余裕のある月に多く使える柔軟さも◎',nm:'',mix:'朝ヨガ分は10回券でカバーし、通常ヨガはその都度払い。朝メインで通常はたまにという方に最適。'},
-  nm10:{drop:'',am:'',nm:'週1〜2回から通常10回券がお得。朝・通常混在OK・知人と併用可。3ヶ月で10回ペース。',mix:'通常10回券は朝・通常どちらにも使えます（混在OK）。週1〜2回ペースでまとめて通いたい方に。'},
-  hd:{am:'週2〜3回以上通う朝ヨガ派には放題がお得。月額固定なので気にせず通えます。',nm:'週2回以上の通常ヨガ派には放題が最安。朝ヨガにも使えます。',mix:'合計週3回以上なら放題が圧倒的にお得。朝も通常も気にせず通い放題。'}
-};
-var NT={drop:'縛りなく通えます。月4回以上通うなら10回券も検討してみてください。',k4:'朝・通常混在OK・知人と併用可。有効1ヶ月。\n⚠️ 朝ヨガに使うとドロップイン（2,000円）より割高（2,450円）になります。通常ヨガ中心での利用がおすすめです。',am10:'朝ヨガ専用（通常ヨガには使えません）。週1回（月4回）以上で最安になります。有効3ヶ月。',nm10:'朝・通常混在利用OK・知人との併用も可能。有効期間は購入日から3ヶ月。',hd:'朝・通常どちらも何回でもOK。月額固定なので通えば通るほどお得。'};
-var SV={am10:'通常料金より1,800円お得！',nm10:'通常料金より4,000円お得！',hd:'通常料金より7,000円お得！',k4:'通常料金より500円お得！'};
-function ss(){return SC[type][mode==='wari'?'wari':'normal']}
-function iw(){return mode==='wari'}
+
+function getDesc(best,type,ma,mn,wari){
+  var p=pr();
+  var k4per=Math.round(p.k4/4),am10per=Math.round(p.am10/10),nm10per=Math.round(p.nm10/10);
+  var total=ma+mn,k4_3m=Math.ceil(total/4)*p.k4*3;
+  var am10_3m=Math.round(calcAm10(ma||4,wari)*3),nm10_3m=Math.round(calcNm10(total||4,wari)*3);
+  var map={
+    drop:{am:'月3回以下はドロップイン（朝2,000円/回）が最安でシンプルです。月4回以上通えそうなら朝10回券（1回'+fmt(am10per)+'円）の方がお得になります。',
+          nm:'月3回以下はドロップイン（通常3,000円/回）が最安です。月4回以上通えそうなら通常10回券（1回'+fmt(nm10per)+'円）も検討してみてください。',
+          mix:'まずはドロップインで様子を見ましょう。回数が安定してきたらプランへの切り替えを。'},
+    k4:{am:'',
+        nm:'通常ヨガ月4回に4回券（'+fmt(p.k4)+'円・1ヶ月）はお得です。ただし同じペースを3ヶ月続けるなら、通常10回券（'+fmt(p.nm10)+'円）の方が'+fmt(k4_3m-nm10_3m)+'円安くなります。続ける自信があれば10回券を優先してください。',
+        mix:'朝＋通常の混在で月4回・通常多めの方に4回券（'+fmt(p.k4)+'円）はお得。ただし朝ヨガに使うとドロップイン（2,000円）より割高（'+fmt(k4per)+'円）になります。'},
+    am10:{am:'週1回（月4回）から朝10回券（'+fmt(p.am10)+'円・1回'+fmt(am10per)+'円）がお得になります。3ヶ月有効なので忙しい月は少なく、余裕のある月に多く使える柔軟さが魅力。4回券を毎月買うより3ヶ月で'+fmt(k4_3m-am10_3m)+'円安くなります。',
+           nm:'',
+           mix:'朝ヨガ分は10回券（'+fmt(p.am10)+'円・1回'+fmt(am10per)+'円）でカバーし、通常ヨガはその都度払い（3,000円）。朝メインで通常はたまにという方に最適です。'},
+    nm10:{drop:'',am:'',
+          nm:'週1回から通常10回券（'+fmt(p.nm10)+'円・1回'+fmt(nm10per)+'円）がお得。3ヶ月有効なのでペースが変わっても安心。4回券を毎月買うより3ヶ月で'+fmt(k4_3m-nm10_3m)+'円安くなります。朝・通常混在OK・知人と併用可。',
+          mix:'通常10回券（'+fmt(p.nm10)+'円）は朝・通常どちらにも使えます（混在OK）。週1〜2回ペースでまとめて通いたい方に。3ヶ月有効で知人との併用も可能。'},
+    hd:{am:wari?'週2回以上の朝ヨガ派には放題（'+fmt(p.hd)+'円、通常19,800円より7,000円お得！）がダントツでお得。月額固定なので気にせず通えます。':'週2〜3回以上の朝ヨガ派には放題（'+fmt(p.hd)+'円）がお得。月額固定なので気にせず通えます。',
+        nm:wari?'週2回以上の通常ヨガ派には放題（'+fmt(p.hd)+'円、通常19,800円より7,000円お得！）が最安。朝ヨガにも使えます。':'週2回以上の通常ヨガ派には放題（'+fmt(p.hd)+'円）が最安。朝ヨガにも使えます。',
+        mix:wari?'合計週3回以上なら放題（'+fmt(p.hd)+'円、通常より7,000円お得！）が圧倒的にお得。朝も通常も無制限。':'合計週3回以上なら放題（'+fmt(p.hd)+'円）が圧倒的にお得。朝も通常も気にせず通い放題。'}
+  };
+  return(map[best]&&map[best][type])||'';
+}
+
+function getNoteText(best,wari){
+  var p=pr(),k4per=Math.round(p.k4/4);
+  var map={
+    drop:'縛りなく通えます。月4回以上通うなら10回券も検討してみてください。',
+    k4:'朝・通常混在OK・知人と併用可。有効1ヶ月（1回'+fmt(k4per)+'円）。\n⚠️ 朝ヨガに使うとドロップイン（2,000円）より割高（'+fmt(k4per)+'円）になります。\n💡 同じペースで3ヶ月続けるなら10回券の方がお得です。',
+    am10:'朝ヨガ専用（通常ヨガには使えません）。週1回（月4回）以上で最安（1回'+fmt(Math.round(p.am10/10))+'円）。有効3ヶ月。\n💡 4回券（'+fmt(p.k4)+'円/月）を毎月買うより3ヶ月でお得です。',
+    nm10:'朝・通常混在OK・知人と併用可。有効3ヶ月（1回'+fmt(Math.round(p.nm10/10))+'円）。\n💡 4回券（'+fmt(p.k4)+'円/月）を毎月買うより3ヶ月でお得です。',
+    hd:'朝・通常どちらも何回でもOK（'+fmt(p.hd)+'円/月）。月額固定なので通えば通るほどお得。'
+  };
+  return map[best]||'';
+}
+
+function getAlertHtml(wari){
+  var p=wari?{k4:P.ken4_h}:{k4:P.ken4};
+  var k4per=Math.round(p.k4/4);
+  if(wari){
+    return '<strong>⚠️ はじめて割・4回券を勧める前に確認</strong><br>'
+      +'・朝ヨガに4回券（'+fmt(p.k4)+'円→1回'+fmt(k4per)+'円）を使うとドロップイン（2,000円）より<strong>割高</strong><br>'
+      +'・通常ヨガ月3回以下もドロップインの方が安い（9,000円 &lt; '+fmt(p.k4)+'円）<br>'
+      +'・4回券が有効なのは「<strong>通常ヨガ月4回以上</strong>」または「<strong>朝＋通常混在で月4回・通常多め</strong>」のみ<br>'
+      +'・同じペースを続けるなら<strong>10回券の方がコスト安</strong>。続ける自信があれば10回券を優先';
+  }else{
+    return '<strong>⚠️ 4回券を勧める前に確認</strong><br>'
+      +'・朝ヨガに4回券（'+fmt(p.k4)+'円→1回'+fmt(k4per)+'円）を使うとドロップイン（2,000円）より<strong>割高</strong><br>'
+      +'・通常ヨガ月3回以下もドロップインの方が安い（9,000円 &lt; '+fmt(p.k4)+'円）<br>'
+      +'・4回券が有効なのは「<strong>通常ヨガ月4回以上</strong>」または「<strong>朝＋通常混在で月4回・通常多め</strong>」のみ<br>'
+      +'・同じペースを続けるなら<strong>10回券の方が3ヶ月で2,400円お得</strong>。続ける自信があれば10回券を優先';
+  }
+}
+
+function getVsData(best,ma,mn,wari){
+  if(best!=='k4')return null;
+  var p=pr(),total=ma+mn,k4_3m=Math.ceil(total/4)*p.k4*3;
+  if(ma>0&&mn===0){
+    var am10_3m=Math.round(calcAm10(ma,wari)*3),diff=k4_3m-am10_3m;
+    if(diff<=0)return null;
+    return{html:'💡 <strong>4回券 vs 朝10回券</strong><br>4回券×3ヶ月：'+fmt(k4_3m)+'円　vs　朝10回券：'+fmt(am10_3m)+'円<br>→ 続けるなら朝10回券の方が<strong>'+fmt(diff)+'円お得</strong><br><span style="font-size:10px;opacity:.8">4回券がおすすめな場面：まだ続けるか不安、まず1ヶ月試したい方</span>',bg:'#E1F5EE',bd:'#1D9E75',fg:'#085041'};
+  }else if(ma===0&&mn>0){
+    var nm10_3m=Math.round(calcNm10(mn,wari)*3),diff=k4_3m-nm10_3m;
+    if(diff<=0)return null;
+    return{html:'💡 <strong>4回券 vs 通常10回券</strong><br>4回券×3ヶ月：'+fmt(k4_3m)+'円　vs　通常10回券：'+fmt(nm10_3m)+'円<br>→ 続けるなら通常10回券の方が<strong>'+fmt(diff)+'円お得</strong><br><span style="font-size:10px;opacity:.8">4回券がおすすめな場面：まだ続けるか不安、まず1ヶ月試したい方</span>',bg:'#EEEDFE',bd:'#7F77DD',fg:'#3C3489'};
+  }
+  return null;
+}
+
+function ss(){return SC[type][iw()?'wari':'normal']}
+
 function setMode(m){
   mode=m;sel=null;
   g('btn-w').className='tbtn'+(m==='wari'?' on-w':'');
   g('btn-n').className='tbtn'+(m==='normal'?' on-n':'');
   ['am','nm','mix'].forEach(function(t){g('tab-'+t).className='tytab'+(t===type?' on-'+(m==='wari'?'w':'n'):'')});
+  var ab=g('alertbox');
+  ab.className='alert-box '+(m==='wari'?'alert-wari':'alert-norm');
+  ab.innerHTML=getAlertHtml(m==='wari');
   render();
 }
+
 function setType(t){
   type=t;sel=null;
-  ['am','nm','mix'].forEach(function(x){g('tab-'+x).className='tytab'+(x===t?' on-'+(mode==='wari'?'w':'n'):'')});
+  ['am','nm','mix'].forEach(function(x){g('tab-'+x).className='tytab'+(x===t?' on-'+(iw()?'w':'n'):'')});
   render();
 }
+
 function selectCard(i){
   sel=i;
   var s=ss()[i],c=calc(s.ma,s.mn,iw()),b=getBest(c),col=pc(b,iw());
   document.querySelectorAll('.card').forEach(function(el,j){
-    el.style.border=j===i?'2px solid '+col.bd:'';
-    el.style.background=j===i?col.bg:'';
+    el.style.border=j===i?'2px solid '+col.bd:'1.5px solid #e0e0e0';
+    el.style.background=j===i?col.bg:'#fff';
   });
   renderResult();
 }
+
 function render(){
   var s=ss(),w=iw();
   g('hint').textContent={am:'朝ヨガに通う週の回数を選んでください',nm:'通常ヨガに通う週の回数を選んでください',mix:'朝ヨガ＋通常ヨガ合わせた週の回数を選んでください'}[type];
@@ -158,19 +234,21 @@ function render(){
   g('cards').innerHTML=h;
   g('result').className='result';
 }
+
 function renderResult(){
   var w=iw(),s=ss()[sel],c=calc(s.ma,s.mn,w),b=getBest(c),col=pc(b,w);
   g('rbox').style.cssText='background:'+col.bg+';border:2px solid '+col.bd+';border-radius:12px;padding:14px 16px;margin-bottom:10px';
   g('rplan').textContent=PN[b];g('rplan').style.color=col.fg;
   g('rprice').innerHTML='<span style="font-size:14px;color:'+col.fg+'">月</span><span style="color:'+col.fg+'">'+fmt(c[b])+'</span><span style="font-size:14px;color:'+col.fg+'">円〜</span>';
-  g('rdesc').textContent=(DS[b]&&DS[b][type])||'';
-  g('rsave').innerHTML=w&&SV[b]?'<span class="rsave">'+SV[b]+'</span>':'';
-  // 4回券×朝ヨガ警告
-  var warnEl=document.getElementById('rwarn');
-  if(warnEl){
-    if(b==='k4'&&s.ma>0){warnEl.style.display='block';warnEl.textContent='⚠️ 4回券を朝ヨガに使うと1回2,450円となり、朝ヨガドロップイン（2,000円）より割高です。朝ヨガ分はドロップイン、通常ヨガ分に4回券を使うのがおすすめです。';}
-    else{warnEl.style.display='none';}
-  }
+  g('rdesc').textContent=getDesc(b,type,s.ma,s.mn,w);
+  var sv={am10:w?'通常より1,800円お得！':null,nm10:w?'通常より4,000円お得！':null,hd:w?'通常より7,000円お得！':null,k4:w?'通常より500円お得！':null};
+  g('rsave').innerHTML=sv[b]?'<span class="rsave">'+sv[b]+'</span>':'';
+  var warn=g('rwarn');
+  if(b==='k4'&&s.ma>0){warn.style.display='block';warn.textContent='⚠️ 4回券を朝ヨガに使うと1回'+(w?'2,325':'2,450')+'円となりドロップイン（2,000円）より割高です。朝ヨガ分はドロップイン、通常ヨガ分に4回券を使うのがおすすめです。';}
+  else warn.style.display='none';
+  var vs=g('vsbox'),vd=getVsData(b,s.ma,s.mn,w);
+  if(vd){vs.style.cssText='display:block;background:'+vd.bg+';border:1px solid '+vd.bd+';border-radius:10px;padding:9px 12px;margin-top:8px;font-size:11px;line-height:1.7;color:'+vd.fg;vs.innerHTML=vd.html;}
+  else vs.style.display='none';
   var or=['drop','k4','am10','nm10','hd'],nm2={drop:'ドロップイン（都度）',k4:'4回券',am10:'朝ヨガ10回券',nm10:'通常10回券（混在）',hd:'月通い放題'},rows='';
   or.forEach(function(k){
     if(!(k in c))return;
@@ -178,9 +256,13 @@ function renderResult(){
     rows+='<div class="cmprow"><span style="color:#888">'+nm2[k]+'</span><span style="font-weight:'+(ib?700:400)+';color:'+(ib?col.fg:'#ccc')+'">'+fmt(c[k])+'円'+(ib?' ★':'')+'</span></div>';
   });
   g('cmprows').innerHTML=rows;
-  var ne=g('note');ne.innerHTML=NT[b].replace(/\n/g,"<br>");ne.style.borderLeft='3px solid '+col.bd;
+  var ne=g('note');
+  ne.innerHTML=getNoteText(b,w).replace(/\n/g,'<br>');
+  ne.style.borderLeft='3px solid '+col.bd;
   g('result').className='result show';
 }
+
+g('alertbox').innerHTML=getAlertHtml(true);
 setType('am');render();
 </script>
 </body>
